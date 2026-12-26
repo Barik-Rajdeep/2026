@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; overflow-x: hidden;
+         background: radial-gradient(circle at 50% 30%, #2a0f1c, #0b0509 70%);
+         color: #f3dfe3; font: 19px 'Cormorant Garamond', serif; }
+  [hidden] { display: none !important; }
+  section { position: relative; z-index: 1; text-align: center; padding: 16px; }
+  form { width: min(92vw, 420px); padding: 32px 26px; border-radius: 20px;
+         background: rgba(255,255,255,.04); border: 1px solid rgba(255,190,205,.18);
+         box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  h1 { font: 600 2.4rem 'Dancing Script', cursive; color: #ffb6c6; margin: 0 0 6px; }
+  label { display: block; text-align: left; margin-top: 20px; font-style: italic; }
+  input { width: 100%; margin-top: 6px; padding: 10px; border: 0; border-bottom: 1px solid #8a5564;
+          background: transparent; color: #fff; font: inherit; outline: none; }
+  input:focus { border-color: #ffb6c6; }
+  input.wrong { border-color: #ff4f6d; }
+  small { color: #a98790; }
+  button { margin-top: 26px; padding: 11px 34px; border: 0; border-radius: 30px; cursor: pointer;
+           background: #a8324f; color: #fff; font: inherit; }
+  #msg { min-height: 1.4em; margin: 12px 0 0; color: #ff8fa3; }
+  #memory { font-style: italic; color: #e8c9a0; }
+  #month { font: 600 2rem 'Dancing Script', cursive; }
+  #year { font-size: clamp(5rem, 24vw, 11rem); line-height: 1; letter-spacing: .08em;
+          text-shadow: 0 0 30px rgba(232,201,160,.5); animation: flicker .18s infinite alternate; }
+  @keyframes flicker { to { opacity: .82; transform: translateY(1px); } }
+  #memory::after { content: ''; position: fixed; inset: 0; pointer-events: none;
+          background: repeating-linear-gradient(rgba(0,0,0,.25) 0 1px, transparent 1px 4px); }
+  #film video { width: min(96vw, 1280px); max-height: 92vh; border-radius: 10px; animation: open 1.8s ease; }
+  @keyframes open { from { opacity: 0; transform: scale(.85); filter: sepia(1) blur(8px); } }
+  .heart { position: fixed; bottom: -30px; color: #a8324f; opacity: .35; animation: rise linear infinite; }
+  @keyframes rise { to { transform: translateY(-110vh) rotate(30deg); } }
+</style>
+</head>
+<body>
+
+<section id="gate">
+  <form id="quiz" autocomplete="off">
+    <h1>Only for you</h1>
+    <div>Answer all three to open it</div>
+    <label>Our anniversary date?
+      <input name="date" placeholder="DD/MM/YYYY" required></label>
+    <label>The song I wrote for you?
+      <input name="song" required><small>Hint: in chat English</small></label>
+    <label>What do I call you?
+      <input name="nick" required></label>
+    <button>Open ♥</button>
+    <p id="msg" aria-live="polite"></p>
+  </form>
+</section>
+
+<section id="memory" hidden>
+  <div id="month">January</div>
+  <div id="year">2026</div>
+  <p id="line">rewinding our year...</p>
+</section>
+
+<section id="film" hidden>
+  <video id="video" src="video.mp4" controls playsinline preload="auto"></video>
+</section>
+
+<script>
+for (let i = 0; i < 18; i++) {
+  const h = document.createElement('span');
+  h.className = 'heart';
+  h.textContent = '♥';
+  h.style.left = Math.random() * 100 + 'vw';
+  h.style.fontSize = 10 + Math.random() * 18 + 'px';
+  h.style.animationDuration = 9 + Math.random() * 10 + 's';
+  h.style.animationDelay = -Math.random() * 15 + 's';
+  document.body.appendChild(h);
+}
+
+const form = document.getElementById('quiz');
+const video = document.getElementById('video');
+const clean = s => s.trim().toLowerCase().replace(/\s+/g, '');
+const checks = {
+  date: v => /^0?9[\/\-.]0?7[\/\-.]2025$/.test(v),
+  song: v => v === 'anamika',
+  nick: v => v === 'tintin'
+};
+
+form.onsubmit = e => {
+  e.preventDefault();
+  let ok = true;
+  for (const [name, check] of Object.entries(checks)) {
+    const input = form.elements[name];
+    const right = check(clean(input.value));
+    input.classList.toggle('wrong', !right);
+    ok = ok && right;
+  }
+  if (!ok) {
+    document.getElementById('msg').textContent = 'Not quite, love. Try again.';
+    return;
+  }
+  // start and pause during the click, so the phone allows sound later
+  video.play().then(() => { video.pause(); video.currentTime = 0; }).catch(() => {});
+  rewind();
+};
+
+function rewind() {
+  document.getElementById('gate').hidden = true;
+  document.getElementById('memory').hidden = false;
+  const months = ['January','February','March','April','May','June','July',
+                  'August','September','October','November','December'];
+  let i = 0;
+  const timer = setInterval(() => {
+    if (++i < months.length) {
+      document.getElementById('month').textContent = months[i];
+      return;
+    }
+    clearInterval(timer);
+    document.getElementById('line').textContent = 'and as 2026 ends, it is still you.';
+    setTimeout(() => {
+      document.getElementById('memory').hidden = true;
+      document.getElementById('film').hidden = false;
+      video.play().catch(() => {}); // if blocked, she can press play
+    }, 3000);
+  }, 400);
+}
+</script>
+</body>
+</html>
